@@ -31,14 +31,14 @@
     {
       "id": "ai",
       "name": "QuNeva AI",
-      "url": "https://ai.quneva.com",
+      "url": "https://ai.qnventures.uk",
       "icon": "🤖",
       "group": "QuNeva"
     },
     {
       "id": "qstatus",
       "name": "QuNeva Status Page",
-      "url": "https://status.quneva.com",
+      "url": "https://quneva.com/status",
       "icon": "📊",
       "group": "QuNeva"
     },
