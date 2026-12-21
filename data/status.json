@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-21T17:08:35Z",
+  "timestamp": "2026-12-21T23:39:32Z",
   "date": "2026-12-21",
   "services": {
     "portfolio": {
@@ -7,8 +7,8 @@
       "url": "https://abdelrahman-ezzat.com",
       "status": "up",
       "http_status": 200,
-      "response_time_s": 0.238448,
-      "ssl_days_left": 69,
+      "response_time_s": 0.207960,
+      "ssl_days_left": 68,
       "ssl_expires": "2027-02-28"
     },
     "ha": {
@@ -16,7 +16,7 @@
       "url": "",
       "status": "up",
       "http_status": 200,
-      "response_time_s": 0.826482,
+      "response_time_s": 0.872688,
       "ssl_days_left": 62,
       "ssl_expires": "2027-02-22"
     },
@@ -25,7 +25,7 @@
       "url": "https://quneva.com",
       "status": "up",
       "http_status": 200,
-      "response_time_s": 0.231547,
+      "response_time_s": 0.150488,
       "ssl_days_left": 77,
       "ssl_expires": "2027-03-09"
     },
@@ -34,8 +34,8 @@
       "url": "https://ai.qnventures.uk",
       "status": "up",
       "http_status": 200,
-      "response_time_s": 0.206654,
-      "ssl_days_left": 40,
+      "response_time_s": 0.139047,
+      "ssl_days_left": 39,
       "ssl_expires": "2027-01-30"
     },
     "qstatus": {
@@ -43,7 +43,7 @@
       "url": "https://quneva.com/status",
       "status": "up",
       "http_status": 200,
-      "response_time_s": 1.274382,
+      "response_time_s": 1.255410,
       "ssl_days_left": 77,
       "ssl_expires": "2027-03-09"
     },
@@ -52,7 +52,7 @@
       "url": "",
       "status": "up",
       "http_status": 200,
-      "response_time_s": 0.205954,
+      "response_time_s": 0.248308,
       "ssl_days_left": 50,
       "ssl_expires": "2027-02-10"
     }
