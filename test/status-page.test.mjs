@@ -48,6 +48,11 @@ test('the incident box does not contradict the cards (STAL-F-007)', async () => 
   const failed = await page([...every(30, 5, 6000), [6005, 'down'], [6035, 'down'], ...every(30, 6065, 9000)]);
   assert.match(failed.text('incidentsCard'), /No written incident reports in the last 30 days, but some checks failed\.Site: 2 failed checks, the last on 25 Dec/);
   assert.match(failed.text('servicesGrid'), /Last incident: 25 Dec/);
+  // Failures on several days: each day is in the box, also below a written report.
+  const rows = [...every(30, 5, 6000), [6005, 'down'], ...every(30, 6035, 16000), [16005, 'down'], [16035, 'down'], ...every(30, 16065, 30000), [30005, 'down']];
+  assert.match((await page(rows)).text('incidentsCard'), /Site: 4 failed checks, on 08 Dec, 18 Dec \(2\), 25 Dec; the last on 25 Dec at \d\d:\d\d/);
+  const issues = [{ title: '[Incident] x', state: 'closed', created_at: iso(30005), closed_at: iso(29975) }];
+  assert.match((await page(rows, { issues })).text('incidentsCard'), /Failed checks in the last 30 days\. Site: 4 failed checks, on 08 Dec, 18 Dec \(2\), 25 Dec;/);
   const fine = await page(every(30, 5, 9000));
   assert.match(fine.text('incidentsCard'), /No failed checks and no incident reports/);
   assert.match((await page([])).text('incidentsCard'), /could not be read/);
@@ -111,4 +116,10 @@ test('the bars are also there as a table (STM-F-015)', async () => {
   const table = (await page(every(30, 5, 5000))).html('servicesGrid').match(/<details class="hist"[\s\S]*?<\/details>/)[0];
   assert.match(table, /<summary>Show as table<\/summary>/);
   assert.equal(table.match(/<th scope="row">/g).length, 40);
+  // Every line of the tooltip has its column, with the same figures.
+  const lines = [...html.matchAll(/<div class="tt-row"><span>([^<]*)</g)].map(m => m[1]);
+  assert.equal(lines.length, 7);
+  assert.deepEqual([...table.matchAll(/<th scope="col">([^<]*)</g)].map(m => m[1]), ['From', 'To', 'Result', ...lines]);
+  const one = (await page([[2, 'up', 0.1], [7, 'up', 0.3], [12, 'up', 0.8], [17, 'down', 0]])).html('servicesGrid');
+  assert.match(one.match(/<tbody><tr>[\s\S]*?<\/tr>/)[0].replace(/<[^>]+>/g, '|'), /Outage\|+75%\|+62\.5%\|+400 ms\|+100 ms\|+800 ms\|+4\|+2 \/ 1 \/ 1/);
 });
