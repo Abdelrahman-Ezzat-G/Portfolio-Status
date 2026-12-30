@@ -11,7 +11,8 @@
       "group": "Personal"
     },
     {
-      "id": "ha",
+      "id": "service-a",
+      "history_slot": 2,
       "name": "Service A",
       "url_secret": "SVC_A_URL",
       "private": true,
@@ -32,6 +33,7 @@
       "id": "ai",
       "name": "QuNeva AI",
       "url": "https://ai.qnventures.uk",
+      "retired": [{ "from": "2026-08-12T17:45:00Z", "to": "2026-12-18T22:41:35Z" }],
       "icon": "🤖",
       "group": "QuNeva"
     },
@@ -39,11 +41,13 @@
       "id": "qstatus",
       "name": "QuNeva Status Page",
       "url": "https://quneva.com/status",
+      "retired": [{ "from": "2026-08-12T17:45:00Z", "to": "2026-12-18T22:41:35Z" }],
       "icon": "📊",
       "group": "QuNeva"
     },
     {
-      "id": "finance",
+      "id": "service-b",
+      "history_slot": 6,
       "name": "Service B",
       "url_secret": "SVC_B_URL",
       "private": true,
