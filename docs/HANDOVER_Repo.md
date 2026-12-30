@@ -16,7 +16,7 @@
 
 ## 1. Goal and users
 
-- **`status.abdelrahman-ezzat.com`**: the owner's personal status page: uptime, response time and TLS-certificate monitoring for his own services (`services.json`: portfolio site, Home Assistant, QuNeva, QuNeva AI, QuNeva status page, Finance; private services are hidden behind aliases with secret URLs, **PS-2**). Visitors: the owner and anyone with the link.
+- **`status.abdelrahman-ezzat.com`**: the owner's personal status page: uptime, response time and TLS-certificate monitoring for his own services (`services.json`: portfolio site, QuNeva, QuNeva AI, QuNeva status page and two private services; private services are hidden behind aliases with secret URLs, **PS-2**). Visitors: the owner and anyone with the link.
 
 ## 2. Repo, branches, PRs
 

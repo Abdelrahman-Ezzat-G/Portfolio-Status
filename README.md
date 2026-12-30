@@ -3,9 +3,9 @@
 [![Status](https://img.shields.io/badge/status-operational-10b981)](https://status.abdelrahman-ezzat.com)
 [![Uptime Check](https://github.com/Abdelrahman-Ezzat-G/status-public/actions/workflows/uptime.yml/badge.svg)](https://github.com/Abdelrahman-Ezzat-G/status-public/actions/workflows/uptime.yml)
 
-Personal status page for [Abdelrahman Ezzat](https://abdelrahman-ezzat.com) — real-time uptime, response-time and **TLS certificate** monitoring for every personal & QuNeva service.
+Personal status page for [Abdelrahman Ezzat](https://abdelrahman-ezzat.com) — uptime, response-time and **TLS certificate** monitoring for every personal & QuNeva service.
 
-**Live Status Page:** [https://status.abdelrahman-ezzat.com](https://status.abdelrahman-ezzat.com)
+**Status Page:** [https://status.abdelrahman-ezzat.com](https://status.abdelrahman-ezzat.com)
 
 ---
 
@@ -14,19 +14,19 @@ Personal status page for [Abdelrahman Ezzat](https://abdelrahman-ezzat.com) — 
 | Service | URL | Notes |
 |---------|-----|-------|
 | Personal Portfolio | https://abdelrahman-ezzat.com | |
-| Home Assistant | https://ha.abdelrahman-ezzat.com | 401/403 count as *up* (auth wall = alive) |
+| Service A | private | address kept in a repository secret; 401/403 count as *up* |
 | QuNeva Platform | https://quneva.com | probes `/healthz` (bot-protection exempt) |
-| QuNeva AI | https://ai.quneva.com | |
-| QuNeva Status Page | https://status.quneva.com | |
-| Finance | https://fa.abdelrahman-ezzat.com | 401/403 count as *up* (behind login) |
+| QuNeva AI | https://ai.qnventures.uk | |
+| QuNeva Status Page | https://quneva.com/status | |
+| Service B | private | address kept in a repository secret; 401/403 count as *up* |
 
-All services are defined in **one file — [`services.json`](services.json)** — used by both the monitor workflow and the dashboard. New services must be **appended to the end** so existing history columns keep their positions; the monitor migrates the history/archive schema automatically and the page shows a genuine "no data" gap for the period before a service was added.
+All services are defined in **one file — [`services.json`](services.json)** — used by both the monitor workflow and the dashboard. The history files are matched by column name (`scripts/append-history.mjs`): services can be added, moved or removed, old values stay under their own service, and the page shows a genuine "no data" gap for the period before a service was added.
 
 ---
 
 ## How It Works
 
-- **GitHub Actions** runs checks on a quarter-hourly cron (`uptime.yml`), driven entirely by `services.json`. GitHub schedules are best-effort, so real runs land every ~15-60 minutes; the page shows the observed cadence and warns if data goes stale
+- **GitHub Actions** runs checks on a quarter-hourly cron (`uptime.yml`), driven entirely by `services.json`. GitHub schedules are best-effort, so real runs can be hours apart; the page shows the observed cadence and says so when the last check is older than 90 minutes
 - Each check records HTTP status, response time and **TLS certificate days-to-expiry**
 - Results are saved to `data/status.json`, `data/history.csv` and monthly `data/history-archive-YYYY-MM.csv`
 - **GitHub Pages** hosts the dashboard (`index.html`) at the custom domain
@@ -57,8 +57,10 @@ Add one entry to `services.json` — that's it. The workflow and dashboard both 
 - `extra_ok` (optional) — HTTP codes outside 200–399 that still count as *up*
 - `slow_ms` (optional) — per-service "slow" threshold in ms (default 800); use for services with a naturally higher baseline so they aren't permanently flagged as degraded
 - `group` (optional) — small badge shown on the service card
+- `retired` (optional) — periods `{ "from", "to" }` in which the monitor still asked an address that had been retired; their checks stay in the files but are not counted, and the card says so
+- `history_slot` (optional) — only for a service whose `id` was changed: which group of three columns holds its older rows
 
-The history CSV is header-mapped, so adding/reordering services never corrupts old data.
+Tests: `node --test`
 
 ---
 
@@ -104,6 +106,7 @@ status-public/
 │   └── maintenance.json          ← Open maintenance notices (auto-updated)
 └── .github/workflows/
     └── uptime.yml                ← Monitor (quarter-hourly cron, best-effort)
+(plus `scripts/append-history.mjs`, which the monitor uses to add a row, and `test/`)
 ```
 
 ---

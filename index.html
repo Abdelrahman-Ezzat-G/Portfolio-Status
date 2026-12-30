@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#0b0b0f" />
 <title>Abdelrahman Ezzat — System Status</title>
-<meta name="description" content="Real-time uptime, response-time and TLS certificate monitoring for Abdelrahman Ezzat and QuNeva services." />
+<meta name="description" content="Uptime, response-time and TLS certificate monitoring for Abdelrahman Ezzat and QuNeva services." />
 <link rel="canonical" href="https://status.abdelrahman-ezzat.com/" />
 <meta property="og:title" content="Abdelrahman Ezzat — System Status" />
-<meta property="og:description" content="Live uptime and security monitoring for all Abdelrahman Ezzat & QuNeva services." />
+<meta property="og:description" content="Uptime and security monitoring for all Abdelrahman Ezzat & QuNeva services." />
 <meta property="og:url" content="https://status.abdelrahman-ezzat.com" />
 <meta property="og:type" content="website" />
 <meta property="og:image" content="https://status.abdelrahman-ezzat.com/og.png" />
@@ -68,6 +68,7 @@ nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(18px);-webkit-backdrop
 .hero-badge{display:inline-flex;align-items:center;gap:9px;padding:8px 18px;border-radius:100px;font-size:13px;font-weight:600;margin-bottom:20px;backdrop-filter:blur(8px)}
 .badge-operational{background:var(--green-bg);color:var(--green);border:1px solid rgba(16,185,129,.28)}
 .badge-degraded{background:var(--yellow-bg);color:var(--yellow);border:1px solid rgba(245,158,11,.28)}
+.badge-stale{background:rgba(156,163,175,.12);color:var(--muted);border:1px solid rgba(156,163,175,.3)}.badge-stale .pulse{animation:none}
 .badge-outage{background:var(--red-bg);color:var(--red);border:1px solid rgba(239,68,68,.28)}
 .pulse,.dot-sm{border-radius:50%;background:currentColor;animation:pulse 2s infinite}
 .pulse{width:8px;height:8px}.dot-sm{width:6px;height:6px}
@@ -82,7 +83,7 @@ nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(18px);-webkit-backdrop
 .section{max-width:980px;margin:0 auto;padding:0 24px 46px}
 .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
 .section-title{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-.section-hint{font-size:11px;color:var(--muted);opacity:.65}
+.section-hint{font-size:11px;color:var(--muted)}
 
 /* ---------- sla strip ---------- */
 .sla-strip{display:flex;gap:10px;flex-wrap:wrap}
@@ -119,7 +120,13 @@ nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(18px);-webkit-backdrop
 .bar.slow{background:var(--yellow)}
 .bar.nodata{background:var(--border-strong);opacity:.35;height:35%}
 .bar:hover{opacity:1;filter:brightness(1.15)}
-.sc-bar-labels{display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:var(--muted);opacity:.55}
+.sc-bar-labels{display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:var(--muted)}
+.sc-note{margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.hist{margin-top:10px;font-size:12px;color:var(--muted)}.hist summary{cursor:pointer;width:fit-content;color:var(--teal)}
+.hist summary:focus-visible,.hist-scroll:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:4px}
+.hist-scroll{margin-top:8px;max-height:320px;overflow:auto}.hist table{width:100%;border-collapse:collapse;white-space:nowrap}
+.hist caption{text-align:start;padding-bottom:6px;white-space:normal}.hist th,.hist td{padding:5px 10px;text-align:start;font-weight:400;border-bottom:1px solid var(--border)}
+.hist thead th{font-weight:600;color:var(--text)}
 
 .sc-footer{display:flex;align-items:flex-start;justify-content:space-between;padding-top:11px;border-top:1px solid var(--border);gap:12px}
 .sc-ms{font-family:"DM Sans",sans-serif;font-size:20px;font-weight:800}
@@ -223,7 +230,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 24px 40px;border-top:1px solid
 <body>
 <noscript>
   <div style="max-width:980px;margin:0 auto;padding:20px 24px;text-align:center;color:#9ca3af;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif">
-    This status page needs JavaScript to show live data. You can still read the latest results in
+    This status page needs JavaScript to show the results. You can still read the latest results in
     <a href="data/status.json" style="color:#14b8a6">status.json</a>.
   </div>
 </noscript>
@@ -264,7 +271,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 24px 40px;border-top:1px solid
 <div class="hero">
   <div class="hero-badge badge-degraded" id="globalBadge" role="status" aria-live="polite"><span class="pulse"></span><span id="globalStatus">Loading status data…</span></div>
   <h1>All services. <span class="grad">One glance.</span></h1>
-  <p>Real-time uptime, response-time and TLS certificate monitoring across every Abdelrahman Ezzat &amp; QuNeva service.</p>
+  <p>Uptime, response-time and TLS certificate monitoring across every Abdelrahman Ezzat &amp; QuNeva service.</p>
   <div class="last-updated" id="lastUpdated">Loading latest check…</div>
   <div class="teal-line"></div>
 </div>
@@ -340,6 +347,9 @@ let CSV_COLS = {};          // id -> column index, resolved from the CSV header 
 let SLOW_LIMITS = {};       // id -> per-service slow threshold in ms (services.json slow_ms)
 let statusTimestamp = null; // when the monitor actually last ran (from status.json)
 let medianGapMin = null;    // observed cadence between checks, derived from history
+const lastDownAt = {};      // time of the newest failed check in the last 90 days
+let failed30 = [];          // [{name, count, last}] failed checks of the last 30 days
+let incidentsData = null;   // null = not loaded, false = failed, array = loaded
 
 const authoritative = {};   // current status from status.json (written by Actions)
 const csvLatest = {};       // fallback: current status derived from the newest CSV row
@@ -367,15 +377,27 @@ function parseCSV(text){
   if(!lines.length) return [];
   // Column positions come from the header, so re-ordering or adding services
   // never silently misreads old rows.
+  // Every file has its own header, so each row is put into one order: time, then three values per service of services.json.
   const header = lines[0].split(',');
-  SERVICES.forEach(s => {
-    const idx = header.indexOf(s.id + '_result');
-    if(idx > 0) CSV_COLS[s.id] = idx;
-  });
+  const from = SERVICES.map(s => columnOf(header,s));
+  SERVICES.forEach((s,i) => { CSV_COLS[s.id] = 1 + 3 * i; });
   return lines.slice(1)
     .map(l => l.split(','))
     .filter(r => r.length === header.length && !isNaN(new Date(r[0]).getTime()))
+    .map(r => [r[0], ...SERVICES.flatMap((s,i) => from[i] < 0 ? ['','',''] : [isRetired(s,r[0]) ? 'retired' : r[from[i]], r[from[i] + 1], r[from[i] + 2]])])
     .sort((a,b) => new Date(a[0]) - new Date(b[0]));
+}
+// A service whose id was changed keeps its older rows: `history_slot` says which group of three columns they stand in.
+function columnOf(header,svc){
+  const idx = header.indexOf(svc.id + '_result');
+  if(idx > 0) return idx;
+  const at = svc.history_slot ? 1 + 3 * (svc.history_slot - 1) : -1;
+  return at > 0 && /_result$/.test(header[at] || '') && !SERVICES.some(s => s.id + '_result' === header[at]) ? at : -1;
+}
+// The monitor went on asking an address that had been retired: those checks say nothing about the service.
+function isRetired(svc,ts){
+  const at = new Date(ts).getTime();
+  return (svc.retired || []).some(p => at >= Date.parse(p.from) && at <= Date.parse(p.to));
 }
 
 function classifyCheck(row,colIdx,slowMs){
@@ -383,6 +405,7 @@ function classifyCheck(row,colIdx,slowMs){
   // Empty cell = this row predates the service (added later, columns padded on
   // migration). It is genuinely "no data", never counted as up or down.
   if(!result) return { type:'nodata', ms:null };
+  if(result === 'retired') return { type:'nodata', ms:null, retired:true };
   const sec = parseFloat(row[colIdx + 2]);
   const ms = !isNaN(sec) && sec > 0 ? Math.round(sec * 1000) : null;
 
@@ -398,28 +421,38 @@ function classifyCheck(row,colIdx,slowMs){
 function calcUptimePeriod(rows,colIdx,daysAgo,slowMs){
   const cutoff = Date.now() - daysAgo * 86400000;
   const filtered = rows.filter(r => new Date(r[0]).getTime() >= cutoff);
-  let up = 0, total = 0;
-  filtered.forEach(r => {
-    const c = classifyCheck(r,colIdx,slowMs);
-    if(c.type === 'nodata') return;   // exclude gaps from the denominator
-    total++;
-    if(c.type !== 'down') up++;
+  return shareOfTime(filtered.filter(r => classifyCheck(r,colIdx,slowMs).type !== 'nodata'),   // gaps do not count
+    r => classifyCheck(r,colIdx,slowMs).type === 'down' ? 0 : 1);
+}
+
+// The checks come at a changing pace, so each one stands for the time until the next one; counted as a share of checks,
+// the busy days would weigh more. Where the checks stopped, the check before the gap stands for one usual step.
+const GAP_MIN_MS = 30 * 60 * 1000, GAP_MS = 24 * 60 * 60 * 1000;
+function median(list){ const s = [...list].sort((a,b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; }
+function checkSteps(rows){
+  const at = rows.map(r => new Date(r[0]).getTime());
+  const steps = at.slice(1).map((v,i) => v - at[i]);
+  if(at.length) steps.push(Math.max(0,Date.now() - at[at.length - 1]));   // the last one runs until now
+  return steps.map((ms,i) => {
+    // The usual step around this check: the slower of the paces before and after it, so a change of pace is no gap.
+    const pace = Math.max(median(steps.slice(Math.max(0,i - 6),i)),median(steps.slice(i + 1,Math.min(steps.length - 1,i + 7))));
+    return ms > (pace ? Math.max(GAP_MIN_MS,3 * pace) : GAP_MS) ? Math.min(ms,pace || GAP_MIN_MS) : ms;
   });
-  return total ? ((up / total) * 100).toFixed(1) : null;
+}
+function shareOfTime(rows,scoreOf){
+  if(!rows.length) return null;
+  const steps = checkSteps(rows);
+  let got = 0, total = 0, count = 0;
+  rows.forEach((r,i) => { const s = scoreOf(r); got += s * steps[i]; total += steps[i]; count += s; });
+  if(count === rows.length) return 100;                       // exactly 100 only when no check fell short
+  return Math.min(99.99,total ? (got / total) * 100 : (count / rows.length) * 100);
 }
 
 function calcQualityPeriod(rows,colIdx,daysAgo,slowMs){
   const cutoff = Date.now() - daysAgo * 86400000;
   const filtered = rows.filter(r => new Date(r[0]).getTime() >= cutoff);
-  let score = 0, total = 0;
-  filtered.forEach(r => {
-    const c = classifyCheck(r,colIdx,slowMs);
-    if(c.type === 'nodata') return;
-    total++;
-    if(c.type === 'good') score += 1;
-    else if(c.type === 'slow') score += 0.5;
-  });
-  return total ? ((score / total) * 100).toFixed(1) : null;
+  return shareOfTime(filtered.filter(r => classifyCheck(r,colIdx,slowMs).type !== 'nodata'),
+    r => ({good:1,slow:0.5})[classifyCheck(r,colIdx,slowMs).type] || 0);
 }
 
 function buildGradientVertical(good, slow, down){
@@ -480,6 +513,7 @@ function buildBarHistory(rows,colIdx,slowMs){
     const checks = good + slow + down;   // real checks only (excludes gaps)
     if(checks === 0){
       bars.push({
+        retired: bucket.some(r => classifyCheck(r,colIdx,slowMs).retired),
         state:'nodata', avgMs:null, bestMs:null, worstMs:null, checks:0,
         good:0, slow:0, down:0, uptime:null, quality:null, winStart, winEnd, gradient:null
       });
@@ -533,11 +567,12 @@ function showTooltip(e,bar){
     bar.state === 'up' ? '✅ Stable / Good' :
     bar.state === 'slow' ? '🟠 Slow response detected' :
     bar.state === 'down' ? '🔴 Outage detected' :
+    bar.retired ? '⬜ Not counted: old address retired' :
     '⬜ No data';
 
   ttStatus.className = 'tt-status ' + bar.state;
-  ttWinUptime.textContent = bar.uptime !== null ? bar.uptime.toFixed(1) + '%' : '—';
-  ttWinQuality.textContent = bar.quality !== null ? bar.quality.toFixed(1) + '%' : '—';
+  ttWinUptime.textContent = fmtPct(bar.uptime);
+  ttWinQuality.textContent = fmtPct(bar.quality);
   ttMs.textContent = bar.avgMs !== null ? bar.avgMs + ' ms' : '—';
   ttBest.textContent = bar.bestMs !== null ? bar.bestMs + ' ms' : '—';
   ttWorst.textContent = bar.worstMs !== null ? bar.worstMs + ' ms' : '—';
@@ -617,17 +652,14 @@ function msColor(ms, slow){
   return 'var(--red)';
 }
 
-const STALE_FLOOR_MIN = 90;
+const STALE_MIN = 90;   // whatever the real pace of the checks is: after this time nothing is known about now
 function staleAgeMin(){
   if(!statusTimestamp || isNaN(statusTimestamp)) return null;
   return Math.max(0, Math.round((Date.now() - statusTimestamp.getTime()) / 60000));
 }
 function isStale(){
   const age = staleAgeMin();
-  if(age === null) return false;
-  // Stale = well beyond the cadence the monitor actually achieves.
-  const limit = Math.max(STALE_FLOOR_MIN, (medianGapMin || 30) * 3);
-  return age > limit;
+  return age !== null && age > STALE_MIN;
 }
 function fmtAgo(mins){
   if(mins === null) return '';
@@ -642,7 +674,14 @@ function scoreColor(score){
   if(score >= 95) return 'var(--yellow)';
   return 'var(--red)';
 }
-function fmtPct(v){ return v === null || v === undefined ? '—' : Number(v).toFixed(1).replace('.0','') + '%'; }
+// Rounded down, with two decimals from 99.9 up: 100% stands only for a period without one failed check.
+function fmtPct(v){
+  if(v === null || v === undefined) return '—';
+  const n = Number(v);
+  if(n >= 100) return '100%';
+  const d = n >= 99.9 ? 2 : 1, f = 10 ** d;
+  return (Math.floor(n * f + 1e-6) / f).toFixed(d).replace(/^(\d+)\.0$/,'$1') + '%';
+}
 function fmtMs(ms){ return ms ? ms + 'ms' : '—'; }
 
 function sslChip(svc){
@@ -711,7 +750,7 @@ function renderGrid(){
       displayMs = Math.round(auth.response_time_s * 1000);
       sourceLabel = isStale()
         ? `<span class="data-source" style="color:var(--yellow);background:var(--yellow-bg);border-color:rgba(245,158,11,.25)">⏳ Last known state</span>`
-        : `<span class="data-source">⚡ Live check</span>`;
+        : `<span class="data-source">Latest check</span>`;
     } else if(fallback){
       isUp = fallback.status === 'up';
       isChecking = false;
@@ -735,18 +774,17 @@ function renderGrid(){
     const chipText = isChecking ? 'Checking…' : (isCurrentDown ? 'Disruption' : isCurrentSlow ? 'Operational · Slow now' : 'Operational');
 
     const pct90 = uptimePct[svc.id]?.d90;
-    const uptimeDisp = fmtPct(pct90 ?? 100);
-    const uColor = scoreColor(pct90 ?? 100);
-    const qDisp = fmtPct(q90 ?? 100);
-    const qColor = scoreColor(q90 ?? 100);
+    const uptimeDisp = fmtPct(pct90);
+    const uColor = scoreColor(pct90);
+    const qDisp = fmtPct(q90);
+    const qColor = scoreColor(q90);
 
-    const lastDown = [...hist].reverse().find(b => b.state === 'down');
+    const lastDown = lastDownAt[svc.id];
     const lastIncidentHtml = lastDown
-      ? `<span class="last-incident">Last incident: <span style="color:var(--yellow)">${new Date(lastDown.winStart).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</span></span>`
+      ? `<span class="last-incident">Last incident: <span style="color:var(--yellow)">${new Date(lastDown).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</span></span>`
       : `<span class="last-incident">Last incident: <span>None</span></span>`;
 
-    const firstReal = hist.find(b => b.winStart && b.state !== 'nodata');
-    const rangeLabel = firstReal ? new Date(firstReal.winStart).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) : '';
+    const rangeLabel = hist.length ? fmtDay(hist[0].winStart) : '';
 
     const displayHost = svc.url ? svc.url.replace(/^https?:\/\//,'') : '';
 
@@ -765,12 +803,13 @@ function renderGrid(){
       <div class="sc-bars-wrap">
         <div class="sc-bars" role="img" aria-label="${escapeHtml(svc.name)} uptime history over the last 10 days: ${uptimeDisp} (90-day)">${renderBars(svc.id)}</div>
         <div class="sc-bar-labels"><span>${rangeLabel}</span><span>Now</span></div>
+        ${retiredNote(svc)}${historyTable(svc)}
       </div>
 
       <div class="sc-footer">
         <div>
           <div class="sc-ms" style="color:${msColor(displayMs, SLOW_LIMITS[svc.id])}">${fmtMs(displayMs)}</div>
-          <div class="sc-ms-label">Current response</div>
+          <div class="sc-ms-label">Response at the last check</div>
         </div>
         <div class="sc-uptime">
           <div class="sc-uptime-pct" style="color:${uColor}">${uptimeDisp}</div>
@@ -784,6 +823,32 @@ function renderGrid(){
   }).join('');
 
   attachBarEvents();
+  document.querySelectorAll('.hist[data-svc]').forEach(el => el.addEventListener('toggle',() => {
+    if(el.open) openTables.add(el.dataset.svc); else openTables.delete(el.dataset.svc);
+  }));
+}
+
+function fmtDay(d){ return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}); }
+function fmtTime(d){ return new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+
+// Said on the card as long as the period reaches into the 90 days of the figure.
+function retiredNote(svc){
+  return (svc.retired || []).filter(p => Date.parse(p.to) >= Date.now() - 90 * 86400000)
+    .map(p => `<div class="sc-note">From ${fmtDay(p.from)} to ${fmtDay(p.to)} the monitor still asked an old, retired address. Those checks failed for that reason and are not counted.</div>`).join('');
+}
+
+// The same history as the bars, for the keyboard and for screen readers. What the reader opened stays open when the page refreshes.
+const openTables = new Set();
+function historyTable(svc){
+  const bars = barHistory[svc.id];
+  if(!bars) return '';
+  const state = b => b.retired ? 'Not counted' : { up:'Good', slow:'Slow', down:'Outage', nodata:'No data' }[b.state];
+  const rows = [...bars].reverse().map(b => `<tr><th scope="row">${fmtDay(b.winStart)} ${fmtTime(b.winStart)}</th><td>${fmtDay(b.winEnd)} ${fmtTime(b.winEnd)}</td>
+      <td>${state(b)}</td><td>${fmtPct(b.uptime)}</td><td>${b.avgMs !== null ? b.avgMs + ' ms' : '—'}</td><td>${b.checks}</td><td>${b.checks ? `${b.good} / ${b.slow} / ${b.down}` : '—'}</td></tr>`).join('');
+  const head = ['From','To','Result','Uptime in window','Avg response','Checks','Good / Slow / Down'].map(x => `<th scope="col">${x}</th>`).join('');
+  return `<details class="hist" data-svc="${escapeHtml(svc.id)}"${openTables.has(svc.id) ? ' open' : ''}><summary>Show as table</summary>
+      <div class="hist-scroll" tabindex="0" role="region" aria-label="${escapeHtml(svc.name)} as a table"><table><caption>${escapeHtml(svc.name)}: the last 10 days, 6 hours per row, times in your time zone</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    </details>`;
 }
 
 function renderUptime(){
@@ -791,10 +856,9 @@ function renderUptime(){
     const p = uptimePct[svc.id] || {};
     const q = qualityPct[svc.id] || {};
     const row = [['7d Up',p.d7],['30d Up',p.d30],['90d Up',p.d90],['7d Quality',q.d7]].map(([lbl,val]) => {
-      const v = val ?? 100;
       return `<div class="uptime-period">
         <div class="uptime-period-label">${lbl}</div>
-        <div class="uptime-period-val" style="color:${scoreColor(v)}">${fmtPct(v)}</div>
+        <div class="uptime-period-val" style="color:${scoreColor(val)}">${fmtPct(val)}</div>
       </div>`;
     }).join('');
     return `<div class="uptime-row"><div class="uptime-name">${escapeHtml(svc.name)}</div><div class="uptime-periods">${row}</div></div>`;
@@ -818,7 +882,7 @@ function renderMetrics(){
   const qAvg = qVals.length ? (qVals.reduce((a,b)=>a+parseFloat(b),0)/qVals.length) : null;
 
   document.getElementById('metricsGrid').innerHTML = `
-  <div class="metric-card"><div class="metric-label">Avg Response</div><div class="metric-value" style="color:${msColor(avg)}">${fmtMs(avg)}</div><div class="metric-sub">All services now</div></div>
+  <div class="metric-card"><div class="metric-label">Avg Response</div><div class="metric-value" style="color:${msColor(avg)}">${fmtMs(avg)}</div><div class="metric-sub">All services, last check</div></div>
   <div class="metric-card"><div class="metric-label">Fastest</div><div class="metric-value" style="color:var(--green)">${fmtMs(fastest)}</div><div class="metric-sub">Best endpoint</div></div>
   <div class="metric-card"><div class="metric-label">Slowest</div><div class="metric-value" style="color:${msColor(slowest)}">${fmtMs(slowest)}</div><div class="metric-sub">Worst endpoint</div></div>
   <div class="metric-card"><div class="metric-label">7-Day Quality</div><div class="metric-value" style="color:${scoreColor(qAvg)}">${fmtPct(qAvg)}</div><div class="metric-sub">Penalizes slow periods</div></div>
@@ -840,8 +904,8 @@ function renderGlobal(){
     text.textContent = 'Partial Outage Detected' + (isStale() ? ' (data ' + fmtAgo(staleAgeMin()) + ')' : '');
   } else if(isStale()){
     // A dead monitor must never masquerade as "all operational".
-    badge.className = 'hero-badge badge-degraded';
-    text.textContent = 'Monitoring data is stale — last check ' + fmtAgo(staleAgeMin());
+    badge.className = 'hero-badge badge-stale';
+    text.textContent = 'No recent check · all services were up ' + fmtAgo(staleAgeMin());
   } else {
     badge.className = 'hero-badge badge-operational';
     text.textContent = 'All Systems Operational';
@@ -852,7 +916,7 @@ function updateTimestamp(){
   const age = staleAgeMin();
   if(age === null){ el.textContent = 'Waiting for the first check…'; return; }
   const when = statusTimestamp.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
-  const cadence = medianGapMin ? ' · checks land every ~' + medianGapMin + ' min' : '';
+  const cadence = medianGapMin ? ' · usual time between checks: ' + (medianGapMin < 60 ? medianGapMin + ' min' : Math.floor(medianGapMin / 60) + 'h ' + (medianGapMin % 60) + 'm') : '';
   el.textContent = 'Last check: ' + when + ' (' + fmtAgo(age) + ')' + cadence;
 }
 
@@ -928,6 +992,14 @@ async function fetchHistoryCSV(){
       medianGapMin = Math.round(gaps[Math.floor(gaps.length / 2)]);
     }
 
+    const from = days => new Date(Date.now() - days * 86400000);
+    failed30 = SERVICES.map(s => {
+      const downs = allRows.filter(r => classifyCheck(r,CSV_COLS[s.id]).type === 'down');
+      lastDownAt[s.id] = downs.filter(r => new Date(r[0]) >= from(90)).pop()?.[0] || null;
+      const recent = downs.filter(r => new Date(r[0]) >= from(30));
+      return { name:s.name, count:recent.length, last:recent.at(-1)?.[0] };
+    }).filter(f => f.count);
+
     const lastRow = allRows[allRows.length - 1];
     for(const [id,colIdx] of Object.entries(CSV_COLS)){
       const slowMs = SLOW_LIMITS[id];
@@ -944,7 +1016,7 @@ async function fetchHistoryCSV(){
       barHistory[id] = buildBarHistory(allRows,colIdx,slowMs);
 
       const result = lastRow[colIdx]?.trim();
-      if(result){
+      if(result && result !== 'retired'){
         const sec = parseFloat(lastRow[colIdx + 2]);
         csvLatest[id] = {
           status: result === 'down' ? 'down' : 'up',
@@ -956,14 +1028,25 @@ async function fetchHistoryCSV(){
 }
 
 async function fetchIncidents(){
-  const card = document.getElementById('incidentsCard');
   try{
     const res = await fetch('data/incidents.json?_=' + Date.now(), {cache:'no-cache'});
     if(!res.ok) throw new Error('incidents.json unavailable');
-    const all = await res.json();
+    incidentsData = await res.json();
+  } catch(e){ incidentsData = false; }
+}
+
+// The written reports, and the failed checks of the same 30 days, so that the box never contradicts the cards.
+function renderIncidents(){
+  const card = document.getElementById('incidentsCard');
+  try{
+    if(!incidentsData) throw new Error('incidents.json unavailable');
+    const all = incidentsData;
+    const failed = failed30.map(f => `${escapeHtml(f.name)}: ${f.count} failed check${f.count === 1 ? '' : 's'}, the last on ${fmtDay(f.last)} at ${fmtTime(f.last)}`);
 
     if(!Array.isArray(all) || !all.length){
-      card.innerHTML = `<div class="no-incidents"><div class="no-incidents-icon">✅</div><div>No incidents reported in the last 30 days.</div></div>`;
+      card.innerHTML = !allRows.length ? `<div class="no-incidents"><div class="no-incidents-icon">⏳</div><div>No written incident reports. The history of the checks could not be read.</div></div>`
+        : failed.length ? `<div class="no-incidents"><div class="no-incidents-icon">ℹ️</div><div>No written incident reports in the last 30 days, but some checks failed.<br>${failed.join('<br>')}</div></div>`
+        : `<div class="no-incidents"><div class="no-incidents-icon">✅</div><div>No failed checks and no incident reports in the last 30 days.</div></div>`;
       return;
     }
 
@@ -975,7 +1058,7 @@ async function fetchIncidents(){
       let durationStr = '';
       if(!isOpen && issue.closed_at){
         const mins = Math.round((new Date(issue.closed_at) - created) / 60000);
-        durationStr = mins < 60 ? ` · ${mins}m duration` : ` · ${Math.round(mins/60)}h ${mins%60}m duration`;
+        durationStr = mins < 60 ? ` · ${mins}m duration` : ` · ${Math.floor(mins/60)}h ${mins%60}m duration`;
       }
       const title = escapeHtml(String(issue.title || '').replace(/^\[(Incident|Security)\]\s*/i,''));
       const icon = isSecurity ? '🔐' : (isOpen ? '🔴' : '✅');
@@ -987,7 +1070,7 @@ async function fetchIncidents(){
           <div class="incident-meta">${secBadge}<span class="incident-badge ${isOpen ? 'badge-open' : 'badge-closed'}">${isOpen ? 'Ongoing' : 'Resolved'}</span><span class="incident-time">${dateStr}${durationStr}</span></div>
         </div>
       </div>`;
-    }).join('');
+    }).join('') + (failed.length ? `<div class="sc-note">Failed checks in the last 30 days. ${failed.join('; ')}.</div>` : '');
   } catch(e){
     card.innerHTML = `<div class="no-incidents"><div class="no-incidents-icon">⚠️</div><div>Could not load incident history.</div></div>`;
   }
@@ -1064,7 +1147,7 @@ function renderTrend(){
     `<circle cx="${x(p.i).toFixed(1)}" cy="${y(p.avg).toFixed(1)}" r="2.4" fill="var(--teal)" opacity="0"/>`
   ).join('');
 
-  const startLabel = real[0].winStart ? new Date(real[0].winStart).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) : '';
+  const startLabel = pts[0].winStart ? new Date(pts[0].winStart).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) : '';
   card.innerHTML = `<svg class="trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Average response time trend across all services over the last 10 days, peak ${maxV} ms">
     <defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14b8a6" stop-opacity="0.26"/><stop offset="1" stop-color="#14b8a6" stop-opacity="0"/></linearGradient></defs>
     ${grid}
@@ -1098,12 +1181,12 @@ async function runAll(){
     catch(e){ console.error('services.json unavailable', e.message); return; }
   }
   await Promise.all([fetchStatusJSON(), fetchHistoryCSV(), fetchIncidents(), fetchMaintenance()]);
-  updateTimestamp();
+  updateTimestamp(); renderIncidents();
   renderGrid(); renderUptime(); renderMetrics(); renderGlobal(); renderSLA(); renderTrend(); renderSSLBanner();
 }
 
 runAll();
-// Underlying checks run every 10 minutes; refresh periodically to pick up new data.
+// The checks can be hours apart; refresh periodically to pick up a new one.
 setInterval(runAll, 5 * 60 * 1000);
 </script>
 </body>
