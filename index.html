@@ -348,7 +348,7 @@ let SLOW_LIMITS = {};       // id -> per-service slow threshold in ms (services.
 let statusTimestamp = null; // when the monitor actually last ran (from status.json)
 let medianGapMin = null;    // observed cadence between checks, derived from history
 const lastDownAt = {};      // time of the newest failed check in the last 90 days
-let failed30 = [];          // [{name, count, last}] failed checks of the last 30 days
+let failed30 = [];          // [{name, count, days, last}] failed checks of the last 30 days; days: [['18 Dec', 2], …], oldest first
 let incidentsData = null;   // null = not loaded, false = failed, array = loaded
 
 const authoritative = {};   // current status from status.json (written by Actions)
@@ -837,15 +837,16 @@ function retiredNote(svc){
     .map(p => `<div class="sc-note">From ${fmtDay(p.from)} to ${fmtDay(p.to)} the monitor still asked an old, retired address. Those checks failed for that reason and are not counted.</div>`).join('');
 }
 
-// The same history as the bars, for the keyboard and for screen readers. What the reader opened stays open when the page refreshes.
+// The same history as the bars, with every detail of their tooltip, for the keyboard and for screen readers. What the reader opened stays open when the page refreshes.
 const openTables = new Set();
 function historyTable(svc){
   const bars = barHistory[svc.id];
   if(!bars) return '';
+  const ms = v => v !== null ? v + ' ms' : '—';
   const state = b => b.retired ? 'Not counted' : { up:'Good', slow:'Slow', down:'Outage', nodata:'No data' }[b.state];
   const rows = [...bars].reverse().map(b => `<tr><th scope="row">${fmtDay(b.winStart)} ${fmtTime(b.winStart)}</th><td>${fmtDay(b.winEnd)} ${fmtTime(b.winEnd)}</td>
-      <td>${state(b)}</td><td>${fmtPct(b.uptime)}</td><td>${b.avgMs !== null ? b.avgMs + ' ms' : '—'}</td><td>${b.checks}</td><td>${b.checks ? `${b.good} / ${b.slow} / ${b.down}` : '—'}</td></tr>`).join('');
-  const head = ['From','To','Result','Uptime in window','Avg response','Checks','Good / Slow / Down'].map(x => `<th scope="col">${x}</th>`).join('');
+      <td>${state(b)}</td><td>${fmtPct(b.uptime)}</td><td>${fmtPct(b.quality)}</td><td>${ms(b.avgMs)}</td><td>${ms(b.bestMs)}</td><td>${ms(b.worstMs)}</td><td>${b.checks}</td><td>${b.checks ? `${b.good} / ${b.slow} / ${b.down}` : '—'}</td></tr>`).join('');
+  const head = ['From','To','Result','Uptime in window','Quality in window','Avg response','Best response','Worst response','Checks','Good / Slow / Down'].map(x => `<th scope="col">${x}</th>`).join('');
   return `<details class="hist" data-svc="${escapeHtml(svc.id)}"${openTables.has(svc.id) ? ' open' : ''}><summary>Show as table</summary>
       <div class="hist-scroll" tabindex="0" role="region" aria-label="${escapeHtml(svc.name)} as a table"><table><caption>${escapeHtml(svc.name)}: the last 10 days, 6 hours per row, times in your time zone</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
     </details>`;
@@ -997,7 +998,9 @@ async function fetchHistoryCSV(){
       const downs = allRows.filter(r => classifyCheck(r,CSV_COLS[s.id]).type === 'down');
       lastDownAt[s.id] = downs.filter(r => new Date(r[0]) >= from(90)).pop()?.[0] || null;
       const recent = downs.filter(r => new Date(r[0]) >= from(30));
-      return { name:s.name, count:recent.length, last:recent.at(-1)?.[0] };
+      const days = new Map();
+      recent.forEach(r => days.set(fmtDay(r[0]),(days.get(fmtDay(r[0])) || 0) + 1));
+      return { name:s.name, count:recent.length, days:[...days], last:recent.at(-1)?.[0] };
     }).filter(f => f.count);
 
     const lastRow = allRows[allRows.length - 1];
@@ -1041,7 +1044,9 @@ function renderIncidents(){
   try{
     if(!incidentsData) throw new Error('incidents.json unavailable');
     const all = incidentsData;
-    const failed = failed30.map(f => `${escapeHtml(f.name)}: ${f.count} failed check${f.count === 1 ? '' : 's'}, the last on ${fmtDay(f.last)} at ${fmtTime(f.last)}`);
+    // Every day with a failed check is named, not only the last one.
+    const failed = failed30.map(f => `${escapeHtml(f.name)}: ${f.count} failed check${f.count === 1 ? '' : 's'}, `
+      + (f.days.length > 1 ? `on ${f.days.map(([day,n]) => n > 1 ? `${day} (${n})` : day).join(', ')}; ` : '') + `the last on ${fmtDay(f.last)} at ${fmtTime(f.last)}`);
 
     if(!Array.isArray(all) || !all.length){
       card.innerHTML = !allRows.length ? `<div class="no-incidents"><div class="no-incidents-icon">⏳</div><div>No written incident reports. The history of the checks could not be read.</div></div>`
