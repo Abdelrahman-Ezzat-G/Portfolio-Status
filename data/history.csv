@@ -1,4 +1,4 @@
-timestamp,portfolio_result,portfolio_http,portfolio_time,ha_result,ha_http,ha_time,quneva_result,quneva_http,quneva_time,ai_result,ai_http,ai_time,qstatus_result,qstatus_http,qstatus_time,finance_result,finance_http,finance_time
+timestamp,portfolio_result,portfolio_http,portfolio_time,service-a_result,service-a_http,service-a_time,quneva_result,quneva_http,quneva_time,ai_result,ai_http,ai_time,qstatus_result,qstatus_http,qstatus_time,service-b_result,service-b_http,service-b_time
 2026-07-12T15:27:04Z,up,200,0.195012,up,200,8.061137,up,200,0.150942,up,200,0.198733,up,200,0.114720,,,
 2026-07-12T16:28:46Z,up,200,0.144677,up,200,0.629732,up,200,0.081503,up,200,0.198114,up,200,0.137893,,,
 2026-07-12T17:34:46Z,up,200,0.186426,up,200,0.537763,up,200,0.174011,up,200,0.206247,up,200,0.205418,,,
@@ -1554,3 +1554,4 @@ timestamp,portfolio_result,portfolio_http,portfolio_time,ha_result,ha_http,ha_ti
 2026-12-29T22:08:43Z,up,200,0.600756,up,200,0.639245,up,200,0.155371,up,200,0.346466,up,200,1.034703,up,200,0.362488
 2026-12-30T02:47:20Z,up,200,1.347248,up,200,0.560147,up,200,0.779476,up,200,0.323821,up,200,0.585379,up,200,0.386174
 2026-12-30T09:58:02Z,up,200,0.509048,up,200,0.747127,up,200,0.112963,up,200,0.212865,up,200,0.781947,up,200,0.274585
+2026-12-30T17:36:52Z,up,200,0.358056,up,200,0.613924,up,200,0.190927,up,200,0.128116,up,200,1.145078,up,200,0.169983
